@@ -86,14 +86,16 @@ try:
   p.locator('dialog').evaluate('d=>d.scrollTop=0');snap('intake-mobile')
   click('Add to queue');done()
   p=manager
-  wait('Choose another')
+  wait('Suggested salesman');wait('Customer')
   assert 'Longest free among matches' in p.locator('body').inner_text()
   snap('manager-pick')
   p.get_by_text('Visit details',exact=True).first.click()
   for value in ['QA Textiles','Market Road','East','Referral','Blue silk','New Shop, Marriage']:
    assert value in p.locator('body').inner_text(),value
-  click('Choose another')
-  click('Assign Associate · C');wait('Mark free')
+  dropdown=p.get_by_role('combobox',name='Choose another salesman for Anita')
+  dropdown.select_option(label='Associate · Grade C · 4 yrs')
+  wait('Selected salesman')
+  click('Assign Associate');wait('Mark free');wait('Assigned salesman')
   p.locator('.roster>summary').click()
   serving=p.locator('.team .occupied time').get_attribute('datetime')
   assert serving==p.locator('article .occupied time').get_attribute('datetime')

@@ -91,6 +91,8 @@ try{
   await call(m,'photo',{},403)
   for(const unit of units){
    const fields={unit,day:today,sales:'100',gp:'15',cash:'80',upi:'20',card:'0',bank:'SBI',foot:'55',bills:'2',customers:'3'}
+   await call(owner,'report',{...fields,branch},403)
+   await call(owner,'sale',{branch,unit,sales:'100',profit:'15'},403)
    await call(m,'report',{...fields,bills:'1.5'},400)
    await call(m,'report',fields)
    await call(m,'report',fields,400)

@@ -1,0 +1,27 @@
+{
+  "name": "rashi-backend",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node start.mjs",
+    "bootstrap": "node bootstrap.mjs",
+    "showcase": "node tests/showcase.mjs",
+    "test": "node tests/branches.mjs && node tests/production.mjs && node tests/archive.mjs && node tests/showcase.mjs --check",
+    "test:browser": "python -X utf8 tests/smoke.py && python -X utf8 tests/recovery.py",
+    "test:split": "python -X utf8 tests/split.py",
+    "test:https": "python -X utf8 tests/tls.py",
+    "test:all": "npm test && npm run test:split && npm run test:https && python -X utf8 tests/forms.py"
+  },
+  "dependencies": {
+    "dotenv": "^16",
+    "express": "^5",
+    "jsonwebtoken": "^9",
+    "mongodb": "^7.10.1"
+  },
+  "engines": {
+    "node": "^22.13.0 || ^24.0.0"
+  },
+  "devDependencies": {
+    "mongodb-memory-server-core": "^12.0.0"
+  }
+}

@@ -1,0 +1,63 @@
+import {binary} from './local-binary.mjs'
+import {MongoClient} from 'mongodb'
+import {mkdirSync} from 'node:fs'
+import {fileURLToPath} from 'node:url'
+import dotenv from 'dotenv'
+dotenv.config({path:fileURLToPath(new URL('./.env',import.meta.url))})
+const env=process.env
+if(env.RENDER_EXTERNAL_URL&&!env.PUBLIC_ORIGIN)env.PUBLIC_ORIGIN=env.RENDER_EXTERNAL_URL
+if(process.argv.includes('--atlas')&&!env.MONGODB_URI?.startsWith('mongodb+srv://'))throw Error('Set MONGODB_URI to your Atlas SRV connection string in backend/.env first')
+if(env.NODE_ENV==='production'){
+ if(!env.MONGODB_URI||env.TEST_DB||env.DEV_OTP||env.SMS_STUB||!env.JWT_SECRET||env.JWT_SECRET.length<48)
+  throw Error('Production needs an external MongoDB URI, a strong JWT secret (48+ characters) and no test settings')
+ if(!env.PUBLIC_ORIGIN?.startsWith('https://')||new URL(env.PUBLIC_ORIGIN).origin!==env.PUBLIC_ORIGIN)
+  throw Error('Set PUBLIC_ORIGIN to the exact HTTPS origin without a trailing slash')
+}
+const pool={maxPoolSize:64,maxConnecting:8,waitQueueTimeoutMS:12000,serverSelectionTimeoutMS:4000}
+const local='mongodb://127.0.0.1:27017/rashi_crm'
+let mongo, client=new MongoClient(env.MONGODB_URI||local,{...pool,serverSelectionTimeoutMS:env.MONGODB_URI?5000:1500})
+const testing=env.TEST_DB?.startsWith('crm_test_')
+try{if(testing)throw Error('test');await client.connect()}catch(err){
+ if(env.MONGODB_URI&&!testing)throw err
+ const {MongoMemoryServer}=await import('mongodb-memory-server-core')
+ const dir=fileURLToPath(new URL('./.mongo-data',import.meta.url))
+ mkdirSync(dir,{recursive:true})
+ mongo=await MongoMemoryServer.create({
+ binary,
+ instance:{ip:'127.0.0.1',storageEngine:'wiredTiger',...(testing?{args:['--wiredTigerCacheSizeGB','0.35']}:{port:27017,dbPath:dir})}
+ })
+ client=new MongoClient(mongo.getUri('rashi_crm'),pool)
+ await client.connect()
+}
+export const db=client.db(env.TEST_DB?.startsWith('crm_test_')?env.TEST_DB:undefined)
+export async function shutdown(){
+ if(db.databaseName.startsWith('crm_test_')&&env.TEST_DB===db.databaseName)await db.dropDatabase()
+ await client.close()
+ if(mongo)await mongo.stop()
+}
+export const users=db.collection('users'), reports=db.collection('reports'), visits=db.collection('visits')
+export const branches={Nagpur:['Rashi Fashion','R Studio','Gurudev'],Seoni:['Rashi Fashion','R Studio'],Chhindwara:['Rashi Fashion','Gurudev'],Online:['Sitara']}
+for(const [name,units] of Object.entries(branches)){
+ await db.collection('branches').updateOne({_id:name},{$setOnInsert:{name,units}},{upsert:true})
+ for(const unit of units)await db.collection('units').updateOne({_id:unit},{$setOnInsert:{name:unit}},{upsert:true})
+}
+export const registry=db.collection('branches')
+for(const item of await registry.find().toArray()){
+ if(typeof item.name==='string'&&Array.isArray(item.units))Object.defineProperty(branches,item.name,{enumerable:true,writable:true,configurable:true,value:item.units})
+}
+await users.createIndex({space:1,role:1},{unique:true,partialFilterExpression:{role:'superadmin'}})
+await visits.createIndex({space:1,branch:1,unit:1,created:-1})
+await users.createIndex({space:1,id:1},{unique:true})
+await users.createIndex({space:1,role:1,active:1,branch:1})
+await users.createIndex({space:1,role:1,active:1,branch:1,login:1})
+await users.createIndex({space:1,role:1,active:1,login:1})
+await users.createIndex({space:1,phone:1,active:1},{partialFilterExpression:{phone:{$exists:true}}})
+await users.createIndex({space:1,email:1,active:1},{partialFilterExpression:{email:{$exists:true}}})
+await visits.createIndex({space:1,id:1},{unique:true})
+await visits.createIndex({space:1,branch:1,created:-1})
+await visits.createIndex({space:1,branch:1,staff:1,created:-1})
+await reports.createIndex({space:1,day:-1})
+await users.createIndex({space:1,login:1},{unique:true})
+await reports.createIndex({space:1,branch:1,unit:1,day:1},{unique:true})
+await visits.createIndex({space:1,staff:1},{unique:true,partialFilterExpression:{status:'Serving'}})
+for(const c of [users,reports,visits])await c.createIndex({expires:1},{expireAfterSeconds:0})

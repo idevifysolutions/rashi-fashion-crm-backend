@@ -15,7 +15,7 @@ try:
   def wait(s):p.get_by_text(s,exact=True).first.wait_for()
   def fill(key,value):(p.locator('dialog[open]') if p.locator('dialog[open]').count() else p).locator('[name="'+key+'"]').fill(value)
   def logout():
-   p.locator('#profileMenuBtn').click();click('Sign out');wait('Staff sign in')
+   p.locator('#profileMenuBtn').click();click('Logout');wait('Staff sign in')
   def login(login,password):
    fill('login',login);fill('password',password);click('Sign in')
   p.goto(os.environ.get('QA_WEB_URL','http://127.0.0.1:4186'))

@@ -21,7 +21,7 @@ try:
   def wait(s):p.get_by_text(s,exact=True).first.wait_for()
   def fill(key,value):(p.locator('dialog[open]') if p.locator('dialog[open]').count() else p).locator('[name="'+key+'"]').fill(value)
   def logout():
-   p.locator('#profileMenuBtn').click();click('Sign out');wait('Staff sign in')
+   p.locator('#profileMenuBtn').click();click('Logout');wait('Staff sign in')
   def login(login,password):
    fill('login',login);fill('password',password);click('Sign in')
   p.goto(os.environ.get('QA_WEB_URL','http://127.0.0.1:4179'))
@@ -158,13 +158,13 @@ try:
   click('Edit unit photo');click('Remove photo');click('Save photo');done()
   click('Edit unit photo');assert not p.get_by_alt_text('Unit preview').count()
   p.keyboard.press('Escape');done()
-  p.locator('#profileMenuBtn').click();click('Report history');wait('manager1')
-  p.locator('#profileMenuBtn').click();click('Superadmin profile');click('Change mobile')
+  click('Report History');wait('manager1')
+  click('Profile');click('Change mobile')
   fields(current=password,phone='9300000001');click('Verify new mobile');wait('Verification code')
   code=server.stdout.readline().strip().split()[-1]
   fill('code',code);click('Confirm and sign out');wait('Staff sign in')
   login('9300000001',password);wait('+ Add branch')
-  p.locator('#profileMenuBtn').click();click('Superadmin profile');click('Change password')
+  click('Profile');click('Change password')
   fields(current=password,password='Fresh1234');click('Save and sign out');wait('Staff sign in')
   login('admin','Fresh1234');wait('+ Add branch')
   p.set_viewport_size({'width':360,'height':820});snap('owner-mobile-check')

@@ -36,12 +36,14 @@ export async function shutdown(){
  if(mongo)await mongo.stop()
 }
 export const users=db.collection('users'), reports=db.collection('reports'), visits=db.collection('visits')
-export const branches={Nagpur:['Rashi Fashion','R Studio','Gurudev'],Seoni:['Rashi Fashion','R Studio'],Chhindwara:['Rashi Fashion','Gurudev'],Online:['Sitara']}
+export const branches={Nagpur:['Rashi Fashion','R Studio','Gurudev','Sitara'],Seoni:['Rashi Fashion','R Studio','Sitara'],Chhindwara:['Rashi Fashion','Gurudev','Sitara'],Online:['Sitara']}
 for(const [name,units] of Object.entries(branches)){
  await db.collection('branches').updateOne({_id:name},{$setOnInsert:{name,units}},{upsert:true})
  for(const unit of units)await db.collection('units').updateOne({_id:unit},{$setOnInsert:{name:unit}},{upsert:true})
 }
 export const registry=db.collection('branches')
+// Upgrade existing branch cards once without replacing their units or photos.
+await registry.updateMany({_id:{$in:Object.keys(branches)},units:{$not:/^sitara$/i}},{$addToSet:{units:'Sitara'}})
 for(const item of await registry.find().toArray()){
  if(typeof item.name==='string'&&Array.isArray(item.units))Object.defineProperty(branches,item.name,{enumerable:true,writable:true,configurable:true,value:item.units})
 }

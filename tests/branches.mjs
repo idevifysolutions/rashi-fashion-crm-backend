@@ -71,6 +71,8 @@ try{
  await call(owner,'unit',{branch:'New',unit:'Second'})
  await call(owner,'unit',{branch:'New',unit:'second'},400)
  const {branches,today}=await state(owner)
+ for(const name of ['Nagpur','Seoni','Chhindwara','Online'])
+  assert.equal(branches[name].filter(unit=>unit==='Sitara').length,1)
  let count=0,previous,first
  for(const [branch,units] of Object.entries(branches)){
   const account=async(c,fields)=>(await signIn((await call(c,'add',{name:'QA '+branch,phone:String(9100000000+count++),...fields})).body)).cookie

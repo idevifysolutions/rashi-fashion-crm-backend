@@ -52,12 +52,14 @@ async function api(req,res){
  const claims=auth(req,'crm')
  const space='live',base={space}
  const u=claims?.space===space&&(a==='state'?await identity(claims):await users.findOne({space,id:claims.sub,role:claims.role,active:true,version:claims.v},{projection:['password','changePhone'].includes(a)?{}:{hash:0,salt:0}}))
- const allowed=v=>v&&(v.role==='superadmin'||v.role==='admin'||(v.role==='enduser'&&branches[v.branch]?.includes(v.unit)))
+ const allowed=v=>v&&(v.role==='superadmin'||(typeof v.branch==='string'&&Object.hasOwn(branches,v.branch)&&(v.role==='admin'||(v.role==='enduser'&&branches[v.branch].includes(v.unit)))))
  if(u&&!allowed(u)){
   if(a==='state'||a==='logout'){res.clearCookie('crm',cookie);return {sms:smsAvailable(),setup:false}}
   check(false,'Account no longer active')
  }
  authorize(u,a)
+ if(u&&u.role!=='superadmin'&&a!=='logout'&&Object.hasOwn(b,'branch')&&b.branch!==u.branch)
+  throw Object.assign(Error('Access limited to your assigned branch'),{expected:true,status:403})
  const owner=u?.role==='superadmin',manager=u?.role==='admin'
  function str(k,optional=false){
   const v=b[k]??''
@@ -172,10 +174,13 @@ async function api(req,res){
   const more=people.length>200
   if(more)people.pop()
   const profile=owner?await users.findOne({space,id:u.id},{projection:{_id:0,phone:1,login:1}}):{}
+  const today=day()
+  const todaySales=manager?await reports.find({space,branch,day:today},{projection:{_id:0,unit:1,sales:1,gp:1}}).toArray():undefined
   const photos=owner?Object.fromEntries((await registry.find({photos:{$exists:true}}).toArray()).flatMap(r=>Object.entries(r.photos).map(([unit,url])=>[JSON.stringify([r.name,unit]),url]))):undefined
-  return {revision:rev,u:{...profile,name:u.name,role:u.role,branch:u.branch,unit:u.unit,id:u.id},photos,today:day(),branches:owner?branches:{[branch]:manager?branches[branch]:[u.unit]},people,
+  return {revision:rev,u:{...profile,name:u.name,role:u.role,branch:u.branch,unit:u.unit,id:u.id},photos,today,branches:owner?branches:{[branch]:manager?branches[branch]:[u.unit]},people,
    more,after,lookup,reports:owner?await reports.find({space},{projection}).sort({day:-1}).toArray():[],
-   submitted:manager?await reports.distinct('unit',{space,branch,day:day()}):[],
+   managedBranches:owner?await users.distinct('branch',{space,role:'admin',active:true}):undefined,
+   todaySales,submitted:todaySales?.map(row=>row.unit)||[],
    ...(owner?{visits:[]}:await floor(u,day(),rev))}
   })
   return payload
@@ -285,7 +290,7 @@ app.post('/api',async(req,res)=>{
   res.json(await api(req,res))
  }catch(e){
   if(!e.expected&&e.code!==11000)console.error(e.message)
-  res.status(e.status||400).json({error:e.expected?e.message:e.code===11000?(req.body.action==='report'?'This daily report has already been submitted.':'Already assigned or already exists.'):'Request failed. Please retry.'})
+  res.status(e.status||400).json({error:e.expected?e.message:e.code===11000?(e.message.includes('one_active_manager_per_branch')?'This branch already has a manager. Edit or remove the current manager first.':req.body.action==='report'?'This daily report has already been submitted.':'Already assigned or already exists.'):'Request failed. Please retry.'})
  }
 })
 export {app,shutdown}

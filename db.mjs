@@ -47,6 +47,7 @@ for(const item of await registry.find().toArray()){
 }
 await users.createIndex({space:1,role:1},{unique:true,partialFilterExpression:{role:'superadmin'}})
 await visits.createIndex({space:1,branch:1,unit:1,created:-1})
+await users.createIndex({space:1,branch:1},{name:'one_active_manager_per_branch',unique:true,partialFilterExpression:{role:'admin',active:true}})
 await users.createIndex({space:1,id:1},{unique:true})
 await users.createIndex({space:1,role:1,active:1,branch:1})
 await users.createIndex({space:1,role:1,active:1,branch:1,login:1})

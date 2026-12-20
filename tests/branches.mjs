@@ -71,10 +71,22 @@ try{
  await call(owner,'unit',{branch:'New',unit:'Second'})
  await call(owner,'unit',{branch:'New',unit:'second'},400)
  const {branches,today}=await state(owner)
- let count=0,previous
+ let count=0,previous,first
  for(const [branch,units] of Object.entries(branches)){
   const account=async(c,fields)=>(await signIn((await call(c,'add',{name:'QA '+branch,phone:String(9100000000+count++),...fields})).body)).cookie
   const m=await account(owner,{branch}),unit=units[0],c=await account(m,{unit})
+  const managerRow=(await state(owner)).people.find(x=>x.branch===branch)
+  assert.ok((await state(owner)).managedBranches.includes(branch))
+  const duplicate=await call(owner,'add',{branch,name:'Second',phone:'9100011111'},400)
+  assert.match(duplicate.body.error,/already has a manager/)
+  assert.deepEqual((await state(m)).branches,{[branch]:units})
+  if(first){
+   await call(owner,'edit',{id:managerRow.id,branch:first.branch,name:'Move',phone:managerRow.phone},400)
+   await call(m,'state',{branch:first.branch},403)
+   await call(m,'intake',{branch:first.branch,unit,name:'Wrong',category:'Other'},403)
+   await call(m,'remove',{id:first.cashier},400)
+   await call(first.m,'remove',{id:(await state(c)).u.id},400)
+  }else first={m,branch,cashier:(await state(c)).u.id}
   for(const a of ['assign','requirement','sale','report','photo','salesperson','add','availability','password'])await call(c,a,{},403)
   await call(m,'photo',{},403)
   for(const unit of units){
@@ -83,6 +95,10 @@ try{
    await call(m,'report',fields)
    await call(m,'report',fields,400)
   }
+  const summary=await state(m)
+  assert.equal(summary.todaySales.length,units.length)
+  assert.ok(summary.todaySales.every(r=>units.includes(r.unit)&&r.sales===100&&r.gp===15))
+  assert.equal((await state(c)).todaySales,undefined)
   const intake={name:'Visitor',phone:'9000000003',category:'Other'}
   if(units.length>1){
    await call(c,'intake',{...intake,unit:units[1]},400)
@@ -121,6 +137,10 @@ try{
   }
   const rows=(await state(c)).visits
   assert.equal(rows.length,2)
+  if(first.m!==m){
+   await call(first.m,'finish',{id:rows[0].id,status:'Purchased'},400)
+   assert.ok(!(await state(first.m)).visits.some(x=>x.id===rows[0].id))
+  }
   if(previous)await call(m,'finish',{id:previous,status:'Purchased'},400)
   await call(m,'assign',{id:rows[0].id,staff},400)
   await call(m,'availability',{id:staff,mode:'free'})
@@ -134,6 +154,12 @@ try{
   await call(m,'requirement',{...intake,id,category:'Lehenga'})
   assert.equal((await state(c)).visits.find(v=>v.id===id).category,'Lehenga')
   await call(m,'removeSalesperson',{id:staff},400)
+  if(units.length>1){
+   const peer=await account(m,{unit:units[1]})
+   await call(peer,'release',{id},400)
+   await call(peer,'finish',{id,status:'Purchased'},400)
+   assert.deepEqual((await state(peer)).branches,{[branch]:[units[1]]})
+  }
   await call(c,'release',{id})
   await call(m,'assign',{id:next,staff})
   await call(c,'finish',{id,status:'Purchased',feedback:'PRIVATE'})
@@ -158,6 +184,11 @@ try{
   await call(m,'remove',{id:result.people.find(x=>x.unit===unit).id})
   assert.equal((await state(c)).u,undefined)
  }
+ const primary=(await state(owner)).people.find(x=>x.branch===first.branch)
+ await call(owner,'remove',{id:primary.id})
+ assert.equal((await state(first.m)).u,undefined)
+ await call(owner,'add',{branch:first.branch,name:'Replacement',phone:'9100022222'})
+ console.log('PASS branch ownership, replacement, scoped sales, cashier isolation and forged requests')
  const reports=(await state(owner)).reports
  assert.equal(reports.length,Object.values(branches).flat().length)
  console.log('PASS grading, assignment races, role boundaries, service, feedback, staff removal and reports',Object.keys(branches).length,'branches',reports.length,'units')

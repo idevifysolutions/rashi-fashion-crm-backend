@@ -34,13 +34,19 @@ await api(admin,'intake',{unit,name:'Sample walk-in',category:'Saree retail',pho
 const {team,visits}=(await api(admin,'state')).body
 await api(admin,'assign',{staff:team[0].id,id:visits[0].id})
 
+const studio=(await api(admin,'add',{username:'cashier.studio',name:'Studio Desk',unit:'R Studio',phone:'0000000005'})).body
+const seoni=(await api(owner,'add',{username:'manager.seoni',name:'Seoni Manager',branch:'Seoni',phone:'0000000006'})).body
+const second=(await api('','login',seoni)).cookie
+const desk=(await api(second,'add',{username:'cashier.seoni',name:'Seoni Desk',unit,phone:'0000000007'})).body
+await api(admin,'intake',{unit:'R Studio',name:'Studio visitor',category:'Other',phone:'0000000013'})
+await api(second,'intake',{unit,name:'Seoni visitor',category:'Other',phone:'0000000014'})
 process.env.PORT=process.argv.includes('--alternate')?'5181':'5180'
 process.env.QA_UI='1'
 await import('../start.mjs')
 inner.close()
 mkdirSync('release',{recursive:true})
 const file='release/QA-'+randomUUID()+'.txt'
-writeFileSync(file,['Local tests only — http://127.0.0.1:'+process.env.PORT, 'Expires '+new Date(Date.now()+7200000).toLocaleString(), ...[{login:'admin',password},manager,sales].map(x=>x.login+'  '+x.password)].join('\n'),{flag:'wx',mode:0o600})
+writeFileSync(file,['Local tests only — http://127.0.0.1:'+process.env.PORT, 'Expires '+new Date(Date.now()+7200000).toLocaleString(), ...[{login:'admin',password},manager,sales,studio,seoni,desk].map(x=>x.login+'  '+x.password)].join('\n'),{flag:'wx',mode:0o600})
 console.log(file)
 process.on('exit',()=>{try{unlinkSync(file)}catch{}})
 setTimeout(()=>process.emit('SIGTERM'),7200000)

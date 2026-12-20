@@ -200,7 +200,7 @@ async function api(req,res){
   check(typeof branch==='string'&&Object.hasOwn(branches,branch))
   const unit=manager?str('unit'):null
   if(manager)check(branches[branch].includes(unit),'Select a unit in your branch')
-  check(!await users.findOne({space,role:'superadmin',phone:phone()}),'This mobile is reserved for the owner')
+  check(!await users.findOne({space,role:'superadmin',phone:phone()}),'This mobile is reserved for the Superadmin')
   if(a==='add')return create(role,str('name'),phone(),branch,unit)
   const changes={name:str('name'),phone:phone(),branch,unit}
   if(str('password',true)){
@@ -222,7 +222,7 @@ async function api(req,res){
    return value
   }
   const daily={bills:count('bills'),returns:count('returns'),customers:count('customers'),returnReason:str('returnReason',true),good:str('good',true),bad:str('bad',true)}
-  await reports.insertOne({...common,...daily,unit,day:date,sales,gp,foot:num('foot',100),cash,upi,card,bank:str('bank',!(upi+card)),author:u.name,authorId:u.id})
+  await reports.insertOne({...common,...daily,submittedAt:new Date(),unit,day:date,sales,gp,foot:num('foot',100),cash,upi,card,bank:str('bank',!(upi+card)),author:u.name,authorId:u.id})
   changed('owner','branch:'+branch)
   return {}
  }
@@ -290,7 +290,7 @@ app.post('/api',async(req,res)=>{
   res.json(await api(req,res))
  }catch(e){
   if(!e.expected&&e.code!==11000)console.error(e.message)
-  res.status(e.status||400).json({error:e.expected?e.message:e.code===11000?(e.message.includes('one_active_manager_per_branch')?'This branch already has a manager. Edit or remove the current manager first.':req.body.action==='report'?'This daily report has already been submitted.':'Already assigned or already exists.'):'Request failed. Please retry.'})
+  res.status(e.status||400).json({error:e.expected?e.message:e.code===11000?(e.message.includes('one_active_manager_per_branch')?'This branch already has an Admin. Edit or remove the current Admin first.':req.body.action==='report'?'This daily report has already been submitted.':'Already assigned or already exists.'):'Request failed. Please retry.'})
  }
 })
 export {app,shutdown}

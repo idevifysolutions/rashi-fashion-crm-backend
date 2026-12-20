@@ -80,7 +80,7 @@ try{
   const managerRow=(await state(owner)).people.find(x=>x.branch===branch)
   assert.ok((await state(owner)).managedBranches.includes(branch))
   const duplicate=await call(owner,'add',{branch,name:'Second',phone:'9100011111'},400)
-  assert.match(duplicate.body.error,/already has a manager/)
+  assert.match(duplicate.body.error,/already has an Admin/)
   assert.deepEqual((await state(m)).branches,{[branch]:units})
   if(first){
    await call(owner,'edit',{id:managerRow.id,branch:first.branch,name:'Move',phone:managerRow.phone},400)

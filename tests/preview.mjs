@@ -19,9 +19,9 @@ const password=randomBytes(9).toString('base64url').slice(0,9)
 await seedOwner(password)
 const owner=(await api('','login',{login:'admin',password})).cookie
 const unit='Rashi Fashion'
-const manager=(await api(owner,'add',{username:'manager.qa',name:'Preview Manager',branch:'Nagpur',phone:'0000000002'})).body
+const manager=(await api(owner,'add',{username:'manager.qa',name:'Preview Admin',branch:'Nagpur',phone:'0000000002'})).body
 const admin=(await api('','login',manager)).cookie
-const sales=(await api(admin,'add',{username:'cashier.qa',name:'Preview Cashier',unit,phone:'0000000003'})).body
+const sales=(await api(admin,'add',{username:'cashier.qa',name:'Preview Enduser',unit,phone:'0000000003'})).body
 const seller=(await api('','login',sales)).cookie
 await api(admin,'salesperson',{name:'Preview Consultant',years:'7',unit})
 await api(admin,'salesperson',{unit,name:'Preview Associate',years:'3',phone:'0000000004'})
@@ -35,7 +35,7 @@ const {team,visits}=(await api(admin,'state')).body
 await api(admin,'assign',{staff:team[0].id,id:visits[0].id})
 
 const studio=(await api(admin,'add',{username:'cashier.studio',name:'Studio Desk',unit:'R Studio',phone:'0000000005'})).body
-const seoni=(await api(owner,'add',{username:'manager.seoni',name:'Seoni Manager',branch:'Seoni',phone:'0000000006'})).body
+const seoni=(await api(owner,'add',{username:'manager.seoni',name:'Seoni Admin',branch:'Seoni',phone:'0000000006'})).body
 const second=(await api('','login',seoni)).cookie
 const desk=(await api(second,'add',{username:'cashier.seoni',name:'Seoni Desk',unit,phone:'0000000007'})).body
 await api(admin,'intake',{unit:'R Studio',name:'Studio visitor',category:'Other',phone:'0000000013'})

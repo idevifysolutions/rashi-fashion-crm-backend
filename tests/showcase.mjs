@@ -22,9 +22,9 @@ const password=randomBytes(9).toString('base64url').slice(0,9)
 await seedOwner(password)
 const owner=(await api('','login',{login:'admin',password})).cookie
 const unit='Rashi Fashion'
-const manager=(await api(owner,'add',{name:'Preview Manager',branch:'Nagpur',phone:'0000000002'})).body
+const manager=(await api(owner,'add',{name:'Preview Admin',branch:'Nagpur',phone:'0000000002'})).body
 const admin=(await api('','login',manager)).cookie
-const sales=(await api(admin,'add',{name:'Preview Cashier',unit,phone:'0000000003'})).body
+const sales=(await api(admin,'add',{name:'Preview Enduser',unit,phone:'0000000003'})).body
 const seller=(await api('','login',sales)).cookie
 const {showroomDay}=await import('./showroom-day.mjs')
 await showroomDay(api,admin,seller,unit)
@@ -73,7 +73,7 @@ outer.use((req,res,next)=>{
 })
 outer.get('/share',(req,res)=>res.type('html').send(`<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>Rashi Fashion · Private Preview</title>
 <style>*{box-sizing:border-box}body{font:16px system-ui;background:#2b091e;color:#fff8ef;display:grid;place-items:center;min-height:100dvh;margin:0}main{padding:30px;max-width:460px;width:100%}small{color:#e2b857;letter-spacing:2px}h1{font:42px Georgia;margin:20px 0 12px}p{color:#e9cedc;line-height:1.6}button{font:600 16px system-ui;border:0;background:#fff7f4;color:#40122b;cursor:pointer;padding:18px;border-radius:12px;display:flex;justify-content:space-between;width:100%;margin:12px 0}button:first-of-type{background:#e2b857}button:after{content:'→'}</style>
-<main><small>PRIVATE PREVIEW · SAMPLE DATA</small><h1>Rashi Fashion Group</h1><p>Choose Branch Manager to see 10 salespeople, 2 busy and 8 waiting customers. Return to this link to switch roles. Use sample details only.</p><button id="owner">Super Admin</button><button id="manager">Branch Manager</button><button id="sales">Cashier</button><p id="msg"></p></main>
+<main><small>PRIVATE PREVIEW · SAMPLE DATA</small><h1>Rashi Fashion Group</h1><p>Choose Admin to see 10 salespeople, 2 busy and 8 waiting customers. Return to this link to switch roles. Use sample details only.</p><button id="owner">Superadmin</button><button id="manager">Admin</button><button id="sales">Enduser</button><p id="msg"></p></main>
 <script>for(const b of document.querySelectorAll('button'))b.onclick=async()=>{const r=await fetch('/open/'+b.id,{method:'POST',headers:{'X-Preview':location.hash.slice(1)}});if(r.ok)location.replace('/');else document.querySelector('#msg').textContent='Open the complete private link to sign in.'}</script>`))
 outer.post('/open/:role',(req,res)=>{
  if(req.get('X-Preview')!==key||!Object.hasOwn(actors,req.params.role))return res.sendStatus(403)

@@ -26,7 +26,7 @@ export async function showroomDay(api,admin,seller,unit){
    return {id:randomUUID(),branch:p.branch,space:p.space,unit,staff:p.id,agent:name,name:'Past visit '+name+' '+(i+1),
     phone:'0000000000',category:expertise,budget:amount,created:ago(start),assigned:ago(start-3),released:ago(start-30),closed:ago(start-31),
     status:sold?'Purchased':'Left without buying',...(sold?{sales:amount,profit:amount*.2}:{reason:'Comparing options'}),
-    feedbackBy:'Preview Manager',feedbackRole:'admin',enteredBy:'Preview Manager'}
+    feedbackBy:'Preview Admin',feedbackRole:'admin',enteredBy:'Preview Admin'}
   })
   await visits.insertMany(history)
  }

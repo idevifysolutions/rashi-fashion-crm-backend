@@ -3,7 +3,7 @@ const management=['add','edit','remove','otp','reset']
 const desk=['intake','release','finish']
 const permissions=new Map([
  ['guest',new Set(['state','login','loginSalt','browserLogin','otp','reset','logout'])],
- ['superadmin',new Set([...shared,...management,'branch','unit','photo','password','changePhone','confirmPhone'])],
+ ['superadmin',new Set([...shared,...management,'branch','unit','password','changePhone','confirmPhone'])],
  ['admin',new Set([...shared,...management,...desk,'password','requirement','report','assign','salesperson','removeSalesperson','availability','sale'])],
  ['enduser',new Set([...shared,...desk])]
 ])

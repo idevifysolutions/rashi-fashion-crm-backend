@@ -140,7 +140,7 @@ async function api(req,res){
  }
  check(u,'Sign in again')
  const branch=owner?b.branch:u.branch
- if(['branch','unit','photo'].includes(a))return serial('registry',()=>expand({a,str,check,photo:b.photo??''}))
+ if(['branch','unit'].includes(a))return serial('registry',()=>expand({a,str,check,photo:b.photo??''}))
  if(a==='changePhone'){
   limit('change:'+u.id,5,600000)
   check(await matches(u,str('current')),'Incorrect password')

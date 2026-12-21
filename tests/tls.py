@@ -38,7 +38,7 @@ with TemporaryDirectory() as tmp:
     c=next(c for c in p.context.cookies() if c['name']=='crm')
     assert c['secure'] and c['httpOnly'] and c['sameSite']=='None' and c.get('partitionKey')
     p.locator('#profileMenuBtn').click()
-    p.get_by_role('button',name='Sign out').click()
+    p.get_by_role('button',name='Logout').click()
     p.get_by_text('Staff sign in',exact=True).wait_for()
     assert not any(c['name']=='crm' for c in p.context.cookies())
     print('PASS separate HTTPS sites, Secure HttpOnly Partitioned cookie, reload and logout')

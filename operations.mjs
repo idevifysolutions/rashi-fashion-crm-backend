@@ -15,10 +15,7 @@ export async function expand({a,str,check,photo}){
  for(const name of [branch,unit])check(name.length<=60&&!/[.$\u0000-\u001f]/.test(name)&&!(name in Object.prototype)&&name.toLowerCase()!=='overall','Choose a different name')
  const same=(x,y)=>x.normalize('NFKC').toLowerCase()===y.normalize('NFKC').toLowerCase()
  check(typeof photo==='string'&&photo.length<44000&&(!photo||/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+=*$/.test(photo)),'Choose a smaller photo')
- if(a==='photo'){
-  check(Object.hasOwn(branches,branch)&&branches[branch].includes(unit),'Unknown unit')
-  await registry.updateOne({_id:branch},photo?{$set:{['photos.'+unit]:photo}}:{$unset:{['photos.'+unit]:''}})
- }else if(a==='branch'){
+ if(a==='branch'){
   check(!Object.keys(branches).some(x=>same(x,branch)),'Branch already exists')
   await registry.insertOne({_id:branch,name:branch,units:[unit],photos:photo?{[unit]:photo}:{}})
   branches[branch]=[unit]

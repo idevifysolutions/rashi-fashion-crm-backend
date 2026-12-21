@@ -1,0 +1,56 @@
+name: Backend tests and release
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test-and-package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --include=dev
+      - run: npm test
+      - run: git archive --format=tar.gz --output=rashi-backend.tar.gz HEAD
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rashi-backend
+          path: rashi-backend.tar.gz
+          if-no-files-found: error
+  deploy:
+    needs: test-and-package
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.VPS_DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    environment: production
+    concurrency:
+      group: production-deploy
+      cancel-in-progress: false
+    env:
+      VPS_HOST: ${{ vars.VPS_HOST }}
+      VPS_USER: ${{ vars.VPS_USER }}
+      VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+      VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: rashi-backend
+      - name: Configure SSH
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$VPS_KNOWN_HOSTS" > ~/.ssh/known_hosts
+      - name: Install and restart backend
+        run: |
+          mkdir release
+          tar -xzf rashi-backend.tar.gz -C release
+          rsync -az release/ "$VPS_USER@$VPS_HOST:/opt/rashi-crm/backend/"
+          ssh -o BatchMode=yes "$VPS_USER@$VPS_HOST" 'cd /opt/rashi-crm/backend && npm ci --omit=dev && sudo -n systemctl restart rashi-crm && systemctl is-active rashi-crm'
+          ssh -o BatchMode=yes "$VPS_USER@$VPS_HOST" 'curl --fail --silent --show-error --retry 10 --retry-delay 2 --retry-connrefused http://127.0.0.1:4000/health/ready'

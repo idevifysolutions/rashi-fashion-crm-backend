@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import {once} from 'node:events'
 import {randomBytes,randomUUID} from 'node:crypto'
-import {browserCredential} from '../../frontend/login.js'
+import {browserCredential} from './credential-fixture.mjs'
 process.env.JWT_SECRET=randomBytes(48).toString('hex')
 process.env.TEST_DB='crm_test_'+randomUUID()
 const {app,shutdown}=await import('../server.mjs')

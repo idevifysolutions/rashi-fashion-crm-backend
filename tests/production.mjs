@@ -6,7 +6,7 @@ import {once} from 'node:events'
 import http from 'node:http'
 import {MongoMemoryServer} from 'mongodb-memory-server-core'
 import {MongoClient} from 'mongodb'
-import {browserCredential} from '../../frontend/login.js'
+import {browserCredential} from './credential-fixture.mjs'
 import {fileURLToPath} from 'node:url'
 const uriHost='crm.example.invalid'
 const origin='https://'+uriHost
@@ -16,7 +16,7 @@ const uri=dbServer.getUri('production_validation')
 const db=new MongoClient(uri)
 let app
 try{
- const env={...process.env,NODE_ENV:'production',PORT:'4197',PUBLIC_ORIGIN:origin,JWT_SECRET:secret,MONGODB_URI:uri,TEST_DB:'',CONTAINER_NETWORK:'0'}
+ const env={...process.env,NODE_ENV:'production',PORT:'4197',PUBLIC_ORIGIN:origin,FRONTEND_ORIGIN:origin,JWT_SECRET:secret,MONGODB_URI:uri,TEST_DB:'',CONTAINER_NETWORK:'0'}
  const invalid=spawn(process.execPath,['start.mjs'],{env:{...env,JWT_SECRET:'short'},stdio:'ignore'})
  assert.notEqual((await once(invalid,'exit'))[0],0)
  app=spawn(process.execPath,['start.mjs'],{env,stdio:['ignore','pipe','inherit']})

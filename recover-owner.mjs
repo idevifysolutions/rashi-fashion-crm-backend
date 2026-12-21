@@ -1,5 +1,5 @@
-import {users,shutdown} from './db.mjs'
-import {issue} from './recovery.mjs'
+import {users,shutdown} from './src/config/db.js'
+import {issue} from './src/services/recovery.js'
 try{
  if(!process.stdout.isTTY||!process.stdin.isTTY)throw Error('Use a private interactive terminal')
  const user=await users.findOne({space:'live',role:'superadmin',active:true})

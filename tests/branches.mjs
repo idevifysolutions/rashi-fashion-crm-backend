@@ -27,7 +27,7 @@ try{
   assert.equal(response.status,status);assert.ok((await response.json()).error)
  }
  const {seedOwner}=await import('./owner-fixture.mjs')
- const {profiles,recommend,yearsAt}=await import('../performance.mjs')
+ const {profiles,recommend,yearsAt}=await import('../src/services/performance.js')
  const person={id:'senior',years:5,since:'2025-09-10',unit:'U'}
  assert.equal(yearsAt(person,'2026-09-09'),5)
  assert.equal(yearsAt(person,'2026-09-10'),6)
@@ -79,6 +79,12 @@ try{
   const account=async(c,fields)=>(await signIn((await call(c,'add',{name:'QA '+branch,phone:String(9100000000+count++),...fields})).body)).cookie
   const m=await account(owner,{branch,password}),unit=units[0]
   let c=await account(m,{unit})
+  const readResource=async(path,cookie)=>fetch(url+'/'+path,{headers:{cookie}})
+  assert.equal((await readResource('reports',c)).status,403)
+  assert.equal((await readResource('reports',m)).status,200)
+  assert.equal((await readResource('visits',c)).status,200)
+  assert.equal((await (await readResource('dashboard',m)).json()).u.branch,branch)
+  assert.equal((await readResource('visits','')).status,401)
   const managerRow=(await state(owner)).people.find(x=>x.branch===branch)
   assert.ok((await state(owner)).managedBranches.includes(branch))
   const duplicate=await call(owner,'add',{branch,name:'Second',phone:'9100011111'},400)
@@ -135,7 +141,7 @@ try{
   assert.equal((await state(m)).team[0].age,31)
   await call(m,'changePhone',{},403)
   if(branch==='New'){
-   const {users,visits}=await import('../db.mjs')
+   const {users,visits}=await import('../src/config/db.js')
    const old=randomUUID(),legacy=randomUUID()
    await users.insertOne({space:'live',id:old,role:'enduser',active:true,branch,years:3,name:'Legacy staff',login:'legacyprofile',version:0})
    await visits.insertOne({space:'live',id:legacy,branch,status:'Serving',staff:old,created:new Date(),closed:null,agent:'Legacy staff'})

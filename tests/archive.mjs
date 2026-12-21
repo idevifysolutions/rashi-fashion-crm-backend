@@ -5,7 +5,7 @@ import {tmpdir} from 'node:os'
 import {unlink} from 'node:fs/promises'
 import {backup,restore} from '../archive.mjs'
 process.env.TEST_DB='crm_test_'+randomUUID()
-const {db,shutdown}=await import('../db.mjs')
+const {db,shutdown}=await import('../src/config/db.js')
 const file=join(tmpdir(),randomUUID()+'.gz')
 try{
  const target=db.client.db('rashi_restore_fixture')

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import {randomUUID} from 'node:crypto'
-import {db,users,visits} from '../db.mjs'
+import {db,users,visits} from '../src/config/db.js'
 
 // A disposable store day. Only prior history and timestamps are fixtures.
 // Intake, assignment, grading and recommendations use the normal CRM paths.

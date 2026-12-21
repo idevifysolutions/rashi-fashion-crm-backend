@@ -86,7 +86,9 @@ outer.use((req,res,next)=>{
  if(!req.headers.cookie?.split('; ').includes('previewAccess='+key))return res.sendStatus(403)
  next()
 })
-outer.post('/api',express.json({limit:'48kb'}),async(req,res)=>{
+import {endpoints} from '../src/routes/endpoints.js'
+outer.use('/api',express.json({limit:'48kb'}),async(req,res)=>{
+ if(req.path!=='/')req.body.action=Object.keys(endpoints).find(action=>'/'+endpoints[action]===req.path)
  if(!['state','report','intake','requirement','assign','release','sale','availability','salesperson','removeSalesperson','branch','unit','photo','finish','logout','add','edit','remove'].includes(req.body?.action))return res.status(403).json({error:'Use the private preview link to switch roles. Account security changes are disabled.'})
  try{
   const result=await fetch(endpoint,{method:'POST',headers:{cookie:'crm='+(req.headers.cookie?.split('; ').find(c=>c.startsWith('previewSession='))?.slice(15)||''),'content-type':'application/json'},body:JSON.stringify(req.body)})

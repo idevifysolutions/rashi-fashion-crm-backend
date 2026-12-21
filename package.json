@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "start": "node start.mjs",
+    "start": "node src/server.js",
     "bootstrap": "node bootstrap.mjs",
     "showcase": "node tests/showcase.mjs",
     "test": "node tests/branches.mjs && node tests/production.mjs && node tests/archive.mjs && node tests/showcase.mjs --check",
@@ -13,10 +13,15 @@
     "test:all": "npm test && npm run test:split && npm run test:https && python -X utf8 tests/forms.py"
   },
   "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "cors": "^2.8.6",
     "dotenv": "^16",
     "express": "^5",
+    "express-rate-limit": "^8.7.6",
+    "helmet": "^9.0.0",
     "jsonwebtoken": "^9",
-    "mongodb": "^7.10.1"
+    "mongodb": "^7.10.1",
+    "mongoose": "^9.13.6"
   },
   "engines": {
     "node": "^22.13.0 || ^24.0.0"

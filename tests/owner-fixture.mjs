@@ -1,6 +1,6 @@
 import {randomBytes,randomUUID,scryptSync} from 'node:crypto'
-import {users,db} from '../db.mjs'
-import {enroll} from '../browser-login.mjs'
+import {users,db} from '../src/config/db.js'
+import {enroll} from '../src/services/browser-login.js'
 export async function seedOwner(password){
  if(!db.databaseName.startsWith('crm_test_')||db.databaseName!==process.env.TEST_DB||process.env.NODE_ENV==='production')throw Error('Disposable test database required')
  const salt=randomBytes(16).toString('hex')

@@ -89,9 +89,7 @@ async def main():
    point=await p.evaluate(instrument,dict(role=user['role'],login=user['login'],requireVisit=True))
    future=asyncio.get_running_loop().create_future()
    async def inspect(response):
-    if not response.url.endswith('/api') or future.done():return
-    data=response.request.post_data_json
-    if data.get('action')!='browserLogin':return
+    if not response.url.endswith('/api/auth/browser-login') or future.done():return
     try:
      body=await response.json()
      valid=response.ok and body.get('u',{}).get('id')==user['id'] and body['u']['role']==user['role']

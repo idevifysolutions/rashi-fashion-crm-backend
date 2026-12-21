@@ -13,7 +13,7 @@ npm.cmd --prefix backend run bootstrap
 npm.cmd --prefix backend start
 ```
 
-Bootstrap is for a new local database only. It prompts for the private owner details in a terminal, creates username admin and shows a generated password once. Existing databases with an owner skip this step. Never run local tests on production data. The API tries MongoDB on 127.0.0.1 port 27017 and can start a persistent development MongoDB when no URI is configured. The first local run may download the database binary.
+Bootstrap is for a new local database only. It prompts for the private owner details in a terminal, creates username admin and shows a generated password once. Existing databases with an owner skip this step. Never run local tests on production data. The API requires MONGODB_URI and stops if the configured MongoDB is unreachable. Only isolated test fixtures start temporary MongoDB instances. The first local run may download the database binary.
 
 In terminal two run `npm.cmd --prefix frontend run dev` and open http://localhost:5173. The API listens on http://localhost:4000. Allow only the frontend origin used in the browser. Keep http://localhost:5173 and http://127.0.0.1:5173 distinct.
 
@@ -92,7 +92,7 @@ Prefer https://crm.example.com and https://api.example.com under the same regist
 
 ### Deployment check
 
-Open /health/live and /health/ready on the backend. Set the Render health check to /health/ready. Readiness returns 503 when the database or production owner is unavailable. The backend root intentionally has no HTML page. In the frontend check login, reload, logout and access control. Browser requests should use POST /api with JSON and credentials. An HTTP 204 response to an allowed OPTIONS preflight is expected. The API is the only database client.
+Open /health/live and /health/ready on the backend. Set the Render health check to /health/ready. Readiness returns 503 when the database or production owner is unavailable. The backend root intentionally has no HTML page. In the frontend check login, reload, logout and access control. Browser requests use the resource paths in src/routes/endpoints.js under /api with JSON and credentials. POST /api remains available for legacy clients. An HTTP 204 response to an allowed OPTIONS preflight is expected. The API is the only database client.
 
 Use an always-on plan for live traffic. Free service spin-down and cold starts are incompatible with a guaranteed five-second target. Complete the target-environment browser load test before public launch.
 

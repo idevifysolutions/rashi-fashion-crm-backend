@@ -34,7 +34,7 @@ try:
   def timed_login(account):
    fill('login',account);fill('password','After1234')
    t=time.monotonic()
-   with p.expect_response(lambda response:response.url.endswith('/api') and response.request.post_data_json.get('action')=='browserLogin') as pending:
+   with p.expect_response(lambda response:response.url.endswith('/api/auth/browser-login')) as pending:
     click('Sign in')
    wait('Branch Overview')
    elapsed=round(1000*(time.monotonic()-t))

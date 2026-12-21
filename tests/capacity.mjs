@@ -12,15 +12,15 @@ const population=process.argv.includes('--million')?1000000:count
 if(process.argv.includes('--fixture')){
  if(!process.env.TEST_DB?.startsWith('crm_test_')||!process.send)throw Error('Test process only')
  const {app,shutdown}=await import('../server.mjs')
- const {users,visits,branches,db}=await import('../db.mjs')
+ const {users,visits,branches,db}=await import('../src/config/db.js')
  if(db.databaseName!==process.env.TEST_DB)throw Error('Not a test database')
  // Simulate a distributed chain with one cashier per unit.
  for(let i=0;i<500;i++)branches['Lab '+i]=Array.from({length:20},(_,j)=>'Unit '+j)
  const accounts=Array.from({length:count},(_,i)=>({space:'live',id:randomUUID(),role:i===0?'superadmin':i%500===0?'admin':'enduser',name:'Load '+i,login:'test'+i,version:0,active:true,years:4,branch:'Lab '+Math.floor(i/20),unit:'Unit '+i%20}))
  if(browser){
-  const {digest}=await import('../browser-login.mjs')
+  const {digest}=await import('../src/services/browser-login.js')
   let index=0
-  const {browserCredential}=await import('../../frontend/login.js')
+  const {browserCredential}=await import('../../frontend/src/services/login.js')
   await Promise.all(Array.from({length:8},async()=>{
    while(index<count){
     const i=index++, account=accounts[i]

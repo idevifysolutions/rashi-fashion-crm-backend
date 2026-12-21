@@ -1,8 +1,8 @@
 // One-time private console command. Never registered as an HTTP route.
 import {randomBytes,randomUUID,scryptSync} from 'node:crypto'
 import {createInterface} from 'node:readline/promises'
-import {users,shutdown} from './db.mjs'
-import {enroll} from './browser-login.mjs'
+import {users,shutdown} from './src/config/db.js'
+import {enroll} from './src/services/browser-login.js'
 const input=createInterface({input:process.stdin,output:process.stdout})
 try{
  if(!process.stdin.isTTY||!process.stdout.isTTY)throw Error('Use a private interactive console')

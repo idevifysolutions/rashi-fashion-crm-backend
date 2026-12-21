@@ -7,7 +7,7 @@ Object.assign(process.env,{TEST_DB:'crm_test_'+randomUUID(),JWT_SECRET:randomByt
 const stable=process.argv.includes('--stable')
 if(stable)Object.assign(process.env,{TEST_DB:'crm_test_showroom',LOCAL_SHOWROOM:'1'})
 const {app,shutdown}=await import('../server.mjs')
-const {db,users}=await import('../db.mjs')
+const {db,users}=await import('../src/config/db.js')
 if(stable && await db.collection('preview').findOne({ready:true})){
  process.env.PORT='5182'
  process.env.QA_UI='1'

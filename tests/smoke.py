@@ -123,7 +123,7 @@ try:
   p=owner
   p.reload();wait('+ Add branch')
   click('Dashboard');wait('manager1')
-  for value in ['Wrong size','Helpful staff','Slow billing','25.0%','4,000','16,000','Rashi Nagpur','Gurudev','R Studio','Chhindwara','Seoni']:
+  for value in ['Wrong size','Helpful staff','Slow billing','25.00%','4,000','16,000','Rashi Nagpur','Gurudev','R Studio','Chhindwara','Seoni']:
    assert value in p.locator('body').inner_text(),value
   click('Daily sheet')
   ledger=p.locator('.gpLedger')

@@ -16,6 +16,7 @@ export async function expand({a,str,check,photo}){
  const same=(x,y)=>x.normalize('NFKC').toLowerCase()===y.normalize('NFKC').toLowerCase()
  check(typeof photo==='string'&&photo.length<44000&&(!photo||/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+=*$/.test(photo)),'Choose a smaller photo')
  if(a==='branch'){
+  check(!same(branch,'Online'),'Choose a different branch name')
   check(!Object.keys(branches).some(x=>same(x,branch)),'Branch already exists')
   await registry.insertOne({_id:branch,name:branch,units:[unit],photos:photo?{[unit]:photo}:{}})
   branches[branch]=[unit]

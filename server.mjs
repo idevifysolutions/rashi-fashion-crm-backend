@@ -170,16 +170,16 @@ async function api(req,res){
   const rev=revision(u)+JSON.stringify([after,lookup])
   if(b.revision===rev)return {unchanged:true}
   const payload=await shared(rev,async()=>{
-  const people=owner||manager?await users.find({space,active:true,...(owner?{role:'admin'}:{branch,role:'enduser',unit:{$type:'string'}}),...(lookup?{login:lookup}:after?{login:{$gt:after}}:{})},{projection}).sort({login:1}).limit(201).toArray():[]
+  const people=owner||manager?await users.find({space,active:true,...(owner?{role:'admin',branch:{$ne:'Online'}}:{branch,role:'enduser',unit:{$type:'string'}}),...(lookup?{login:lookup}:after?{login:{$gt:after}}:{})},{projection}).sort({login:1}).limit(201).toArray():[]
   const more=people.length>200
   if(more)people.pop()
   const profile=owner?await users.findOne({space,id:u.id},{projection:{_id:0,phone:1,login:1}}):{}
   const today=day()
   const todaySales=manager?await reports.find({space,branch,day:today},{projection:{_id:0,unit:1,sales:1,gp:1}}).toArray():undefined
-  const photos=owner?Object.fromEntries((await registry.find({photos:{$exists:true}}).toArray()).flatMap(r=>Object.entries(r.photos).map(([unit,url])=>[JSON.stringify([r.name,unit]),url]))):undefined
+  const photos=owner?Object.fromEntries((await registry.find({name:{$ne:'Online'},photos:{$exists:true}}).toArray()).flatMap(r=>Object.entries(r.photos).map(([unit,url])=>[JSON.stringify([r.name,unit]),url]))):undefined
   return {revision:rev,u:{...profile,name:u.name,role:u.role,branch:u.branch,unit:u.unit,id:u.id},photos,today,branches:owner?branches:{[branch]:manager?branches[branch]:[u.unit]},people,
-   more,after,lookup,reports:owner?await reports.find({space},{projection}).sort({day:-1}).toArray():[],
-   managedBranches:owner?await users.distinct('branch',{space,role:'admin',active:true}):undefined,
+   more,after,lookup,reports:owner?await reports.find({space,branch:{$ne:'Online'}},{projection}).sort({day:-1}).toArray():[],
+   managedBranches:owner?await users.distinct('branch',{space,role:'admin',active:true,branch:{$ne:'Online'}}):undefined,
    todaySales,submitted:todaySales?.map(row=>row.unit)||[],
    ...(owner?{visits:[]}:await floor(u,day(),rev))}
   })

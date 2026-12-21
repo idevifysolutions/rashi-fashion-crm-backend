@@ -37,24 +37,26 @@ const webOrigin=env.FRONTEND_ORIGIN||(production?env.PUBLIC_ORIGIN:'http://local
 if(new URL(webOrigin).origin!==webOrigin||(production&&!webOrigin.startsWith('https://')))throw Error('FRONTEND_ORIGIN must be an exact origin without a trailing slash')
 const crossSite=production&&env.CROSS_SITE_COOKIE==='true'
 const cookie={httpOnly:true,sameSite:crossSite?'none':'strict',path:'/',secure:production,...(crossSite?{partitioned:true}:{})}
+const sessionName=!production&&env.LOCAL_SHOWROOM==='1'?'crm_showroom':'crm'
 function auth(req,name){
- const pair=req.headers.cookie?.split('; ').find(x=>x.startsWith(name+'='))
- try{return jwt.verify(pair.split('=')[1],secret,{algorithms:['HS256']})}catch{return null}
+ const pair=req.headers.cookie?.split(';').map(x=>x.trim()).find(x=>x.startsWith(name+'='))
+ if(!pair)return null
+ try{return jwt.verify(pair.slice(name.length+1),secret,{algorithms:['HS256']})}catch{return null}
 }
 function sign(res,u,remember=true){
- const name='crm'
+ const name=sessionName
  res.cookie(name,jwt.sign({sub:u.id,role:u.role,space:u.space,v:u.version},secret,{expiresIn:'12h'}),remember?{...cookie,maxAge:43200000}:cookie)
  return {}
 }
 async function api(req,res){
  const b=req.body,a=b.action
  check(!req.get('X-Demo')||req.get('X-Demo')==='0','Refresh the CRM to sign in.')
- const claims=auth(req,'crm')
+ const claims=auth(req,sessionName)
  const space='live',base={space}
  const u=claims?.space===space&&(a==='state'?await identity(claims):await users.findOne({space,id:claims.sub,role:claims.role,active:true,version:claims.v},{projection:['password','changePhone','issueKey'].includes(a)?{}:{hash:0,salt:0}}))
  const allowed=v=>v&&(v.role==='superadmin'||(typeof v.branch==='string'&&Object.hasOwn(branches,v.branch)&&(v.role==='admin'||(v.role==='enduser'&&branches[v.branch].includes(v.unit)))))
  if(u&&!allowed(u)){
-  if(a==='state'||a==='logout'){res.clearCookie('crm',cookie);return {setup:false}}
+  if(a==='state'||a==='logout'){res.clearCookie(sessionName,cookie);return {setup:false}}
   check(false,'Account no longer active')
  }
  authorize(u,a)
@@ -114,7 +116,7 @@ async function api(req,res){
   if(!v.browserSalt)await users.updateOne({_id:v._id,version:v.version,browserSalt:{$exists:false}},{$set:await enroll(str('password'))})
   return sign(res,v,b.remember==='on')
  }
- if(a==='logout'){res.clearCookie('crm',cookie);return {}}
+ if(a==='logout'){res.clearCookie(sessionName,cookie);return {}}
  if(a==='state'&&!u)return {setup:false}
  if(a==='issueKey'){
   limit('issue:'+u.id,10,600000)
@@ -143,7 +145,7 @@ async function api(req,res){
   check(!await users.findOne({space,active:true,phone:number}),'This number is already registered')
   check((await users.updateOne({space,id:u.id,version:u.version},{$set:{phone:number},$inc:{version:1}})).matchedCount)
   changed('owner',u.id)
-  res.clearCookie('crm',cookie)
+  res.clearCookie(sessionName,cookie)
   return {}
  }
  if(a==='password'){

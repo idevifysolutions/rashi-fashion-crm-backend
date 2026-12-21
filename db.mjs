@@ -8,7 +8,7 @@ const env=process.env
 if(env.RENDER_EXTERNAL_URL&&!env.PUBLIC_ORIGIN)env.PUBLIC_ORIGIN=env.RENDER_EXTERNAL_URL
 if(process.argv.includes('--atlas')&&!env.MONGODB_URI?.startsWith('mongodb+srv://'))throw Error('Set MONGODB_URI to your Atlas SRV connection string in backend/.env first')
 if(env.NODE_ENV==='production'){
- if(!env.MONGODB_URI||env.TEST_DB||!env.JWT_SECRET||env.JWT_SECRET.length<48)
+ if(!env.MONGODB_URI||!/^mongodb(\+srv)?:\/\//.test(env.MONGODB_URI)||env.TEST_DB||!env.JWT_SECRET||env.JWT_SECRET.length<48)
   throw Error('Production needs an external MongoDB URI, a strong JWT secret (48+ characters) and no test settings')
  if(!env.PUBLIC_ORIGIN?.startsWith('https://')||new URL(env.PUBLIC_ORIGIN).origin!==env.PUBLIC_ORIGIN)
   throw Error('Set PUBLIC_ORIGIN to the exact HTTPS origin without a trailing slash')
@@ -17,21 +17,22 @@ const pool={maxPoolSize:64,maxConnecting:8,waitQueueTimeoutMS:12000,serverSelect
 const local='mongodb://127.0.0.1:27017/rashi_crm'
 let mongo, client=new MongoClient(env.MONGODB_URI||local,{...pool,serverSelectionTimeoutMS:env.MONGODB_URI?5000:1500})
 const testing=env.TEST_DB?.startsWith('crm_test_')
+const persistentPreview=testing && env.TEST_DB==='crm_test_showroom' && env.LOCAL_SHOWROOM==='1'
 try{if(testing)throw Error('test');await client.connect()}catch(err){
  if(env.MONGODB_URI&&!testing)throw err
  const {MongoMemoryServer}=await import('mongodb-memory-server-core')
- const dir=fileURLToPath(new URL('./.mongo-data',import.meta.url))
+ const dir=fileURLToPath(new URL(persistentPreview?'./.local/showroom-db':'./.mongo-data',import.meta.url))
  mkdirSync(dir,{recursive:true})
  mongo=await MongoMemoryServer.create({
  binary,
- instance:{ip:'127.0.0.1',storageEngine:'wiredTiger',...(testing?{args:['--wiredTigerCacheSizeGB','0.35']}:{port:27017,dbPath:dir})}
+ instance:{ip:'127.0.0.1',storageEngine:'wiredTiger',...(persistentPreview?{dbPath:dir}:testing?{args:['--wiredTigerCacheSizeGB','0.35']}:{port:27017,dbPath:dir})}
  })
  client=new MongoClient(mongo.getUri('rashi_crm'),pool)
  await client.connect()
 }
 export const db=client.db(env.TEST_DB?.startsWith('crm_test_')?env.TEST_DB:undefined)
 export async function shutdown(){
- if(db.databaseName.startsWith('crm_test_')&&env.TEST_DB===db.databaseName)await db.dropDatabase()
+ if(!persistentPreview&&db.databaseName.startsWith('crm_test_')&&env.TEST_DB===db.databaseName)await db.dropDatabase()
  await client.close()
  if(mongo)await mongo.stop()
 }

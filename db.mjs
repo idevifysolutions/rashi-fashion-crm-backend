@@ -8,7 +8,7 @@ const env=process.env
 if(env.RENDER_EXTERNAL_URL&&!env.PUBLIC_ORIGIN)env.PUBLIC_ORIGIN=env.RENDER_EXTERNAL_URL
 if(process.argv.includes('--atlas')&&!env.MONGODB_URI?.startsWith('mongodb+srv://'))throw Error('Set MONGODB_URI to your Atlas SRV connection string in backend/.env first')
 if(env.NODE_ENV==='production'){
- if(!env.MONGODB_URI||env.TEST_DB||env.DEV_OTP||env.SMS_STUB||!env.JWT_SECRET||env.JWT_SECRET.length<48)
+ if(!env.MONGODB_URI||env.TEST_DB||!env.JWT_SECRET||env.JWT_SECRET.length<48)
   throw Error('Production needs an external MongoDB URI, a strong JWT secret (48+ characters) and no test settings')
  if(!env.PUBLIC_ORIGIN?.startsWith('https://')||new URL(env.PUBLIC_ORIGIN).origin!==env.PUBLIC_ORIGIN)
   throw Error('Set PUBLIC_ORIGIN to the exact HTTPS origin without a trailing slash')

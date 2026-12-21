@@ -1,7 +1,7 @@
 import subprocess,os,time
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-server=subprocess.Popen(['node','tests/fixture-server.mjs'],env=dict(os.environ,TEST_DB='crm_test_'+str(time.time_ns()),DEV_OTP='1',PORT='4179'),stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True)
+server=subprocess.Popen(['node','tests/fixture-server.mjs'],env=dict(os.environ,TEST_DB='crm_test_'+str(time.time_ns()),PORT='4179'),stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True)
 try:
  assert 'ready' in server.stdout.readline()
  with sync_playwright() as pw:
@@ -160,9 +160,7 @@ try:
   wait('manager1')
   click('Report History');wait('manager1')
   click('Profile');click('Change mobile')
-  fields(current=password,phone='9300000001');click('Verify new mobile');wait('Verification code')
-  code=server.stdout.readline().strip().split()[-1]
-  fill('code',code);click('Confirm and sign out');wait('Staff sign in')
+  fields(current=password,phone='9300000001');click('Save mobile and sign out');wait('Staff sign in')
   login('9300000001',password);wait('+ Add branch')
   click('Profile');click('Change password')
   fields(current=password,password='Fresh1234');click('Save and sign out');wait('Staff sign in')
@@ -172,17 +170,18 @@ try:
   p=owner
   p.locator('#openMmgBtn').click();p.get_by_text('Remove / Manage',exact=True).click();click('Edit')
   fill('name','Admin edited');click('Save changes');wait('Admin edited')
-  click('Reset OTP');click('Send OTP to registered phone');wait('6-digit OTP')
-  fill('code',server.stdout.readline().strip().split()[-1]);click('Reset password');wait('Credentials ready')
-  fresh=p.locator('dialog code').last.inner_text()
-  assert len(fresh)==9
+  click('Reset access');fill('current','Fresh1234');click('Generate recovery key');wait('Recovery key')
+  key=p.locator('dialog code').last.inner_text()
   p.keyboard.press('Escape');done()
-  p=manager;p.reload();wait('Staff sign in');login('manager1',fresh);wait('+ Customer intake')
+  p=manager;p.reload();wait('Staff sign in')
+  fill('login','manager1');click('Forgot password?');fill('key',key);click('Verify ID');wait('Choose a new password')
+  fill('password','Changed12');fill('confirm','Changed12');click('Reset password');wait('Password updated');click('Back to sign in')
+  login('manager1','Changed12');wait('+ Customer intake')
   p=owner;p.locator('#openMmgBtn').click();p.get_by_text('Remove / Manage',exact=True).click();click('Remove');click('Confirm removal')
   wait('Create Admin')
   p=manager;p.reload();wait('Staff sign in')
   assert not errors,errors
-  print('PASS owner, photo upload, branch, unit, manager, cashier, staff, intake, manual and suggested assignments, release, outcomes, sale, daily report, mobile OTP')
+  print('PASS owner, photo upload, branch, unit, manager, cashier, staff, intake, manual and suggested assignments, release, outcomes, sale, daily report, access recovery')
   browser.close()
 finally:
  if server.poll() is None:server.communicate('stop\n',timeout=15)

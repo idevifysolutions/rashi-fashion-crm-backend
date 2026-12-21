@@ -1,4 +1,4 @@
-import {sendCode,verifyCode,smsAvailable} from './sms.mjs'
+import {issue,valid} from './recovery.mjs'
 import {identity} from './identity.mjs'
 import {serial,expand,floor,floorWrite} from './operations.mjs'
 import {enroll,verify,byLogin} from './browser-login.mjs'
@@ -25,13 +25,13 @@ const projection={_id:0,hash:0,salt:0,browserVerifier:0,browserSalt:0,version:0,
 function check(ok,message='Permission denied or invalid input'){
  if(!ok)throw Object.assign(Error(message),{expected:true})
 }
-const codes=new Map(),attempts=new Map()
+const attempts=new Map()
 function limit(key,n,ms){
  let entry=attempts.get(key)
  if(!entry||entry.end<Date.now())attempts.set(key,entry={count:0,end:Date.now()+ms})
  check(++entry.count<=n,'Too many attempts. Try again later.')
 }
-setInterval(()=>{for(const map of [codes,attempts])for(const [k,v] of map)if(v.end<Date.now())map.delete(k)},60000).unref()
+setInterval(()=>{for(const map of [attempts])for(const [k,v] of map)if(v.end<Date.now())map.delete(k)},60000).unref()
 const production=env.NODE_ENV==='production'
 const webOrigin=env.FRONTEND_ORIGIN||(production?env.PUBLIC_ORIGIN:'http://localhost:5173')
 if(new URL(webOrigin).origin!==webOrigin||(production&&!webOrigin.startsWith('https://')))throw Error('FRONTEND_ORIGIN must be an exact origin without a trailing slash')
@@ -51,10 +51,10 @@ async function api(req,res){
  check(!req.get('X-Demo')||req.get('X-Demo')==='0','Refresh the CRM to sign in.')
  const claims=auth(req,'crm')
  const space='live',base={space}
- const u=claims?.space===space&&(a==='state'?await identity(claims):await users.findOne({space,id:claims.sub,role:claims.role,active:true,version:claims.v},{projection:['password','changePhone'].includes(a)?{}:{hash:0,salt:0}}))
+ const u=claims?.space===space&&(a==='state'?await identity(claims):await users.findOne({space,id:claims.sub,role:claims.role,active:true,version:claims.v},{projection:['password','changePhone','issueKey'].includes(a)?{}:{hash:0,salt:0}}))
  const allowed=v=>v&&(v.role==='superadmin'||(typeof v.branch==='string'&&Object.hasOwn(branches,v.branch)&&(v.role==='admin'||(v.role==='enduser'&&branches[v.branch].includes(v.unit)))))
  if(u&&!allowed(u)){
-  if(a==='state'||a==='logout'){res.clearCookie('crm',cookie);return {sms:smsAvailable(),setup:false}}
+  if(a==='state'||a==='logout'){res.clearCookie('crm',cookie);return {setup:false}}
   check(false,'Account no longer active')
  }
  authorize(u,a)
@@ -92,7 +92,7 @@ async function api(req,res){
  async function replace(v,p){
   const s=salt()
   check((await users.updateOne({space,id:v.id,version:v.version},{$set:{salt:s,hash:await hash(p,s),...await enroll(p)},$inc:{version:1}})).matchedCount)
-  codes.delete(v.id);changed(v.id)
+  changed(v.id)
  }
  if(a==='loginSalt'){
   const v=await account(true)
@@ -115,28 +115,23 @@ async function api(req,res){
   return sign(res,v,b.remember==='on')
  }
  if(a==='logout'){res.clearCookie('crm',cookie);return {}}
- if(a==='state'&&!u)return {sms:smsAvailable(),setup:false}
- if(a==='otp'||a==='reset'){
-  const v=await account()
-  check(allowed(v),'Account unavailable')
-  if(u)check(owner&&v.role==='admin'||manager&&v.role==='enduser'&&v.branch===u.branch)
-  if(a==='otp'){
-   limit('sms'+v.id,4,600000)
-   const prior=codes.get(v.id)
-   check(!prior||Date.now()>=prior.retry,'Wait 30 seconds before requesting another code.')
-   const ticket={retry:Date.now()+30000,end:Date.now()+300000,left:5,version:v.version,actor:u?.id}
-   codes.set(v.id,ticket)
-   try{Object.assign(ticket,await sendCode(v.phone))}
-   catch(e){if(codes.get(v.id)===ticket)codes.delete(v.id);throw e}
-   return {last:v.phone.slice(-2)}
-  }
-  const item=codes.get(v.id)
-  const p=u?randomBytes(9).toString('base64url').slice(0,9):password()
-  check(u||p===str('confirm'),'Passwords do not match')
-  check(item&&(item.sid||item.digest)&&item.actor===u?.id&&item.end>Date.now()&&item.left-->0&&item.version===v.version,'Invalid or expired OTP')
-  check(await verifyCode(item,str('code'))&&codes.get(v.id)===item,'Invalid or expired OTP')
-  codes.delete(v.id)
-  await replace(v,p);return u?{login:v.login,password:p}:{}
+ if(a==='state'&&!u)return {setup:false}
+ if(a==='issueKey'){
+  limit('issue:'+u.id,10,600000)
+  check(await matches(u,str('current')),'Incorrect password')
+  const v=await users.findOne({space,id:str('id'),active:true})
+  check(allowed(v)&&((owner&&v.role==='admin')||(manager&&v.role==='enduser'&&v.branch===u.branch)),'Account unavailable')
+  return {login:v.login,key:await issue(v)}
+ }
+ if(a==='verifyKey'||a==='reset'){
+  const id=str('login').toLowerCase()
+  limit('recover:'+id,12,600000)
+  const v=await users.findOne({space,login:id,active:true})
+  const p=a==='reset'?password():null
+  if(p)check(p===str('confirm'),'Passwords do not match')
+  check(allowed(v)&&await valid(v,str('key'),!!p),'Invalid ID or expired recovery key')
+  if(p)await replace(v,p)
+  return {}
  }
  check(u,'Sign in again')
  const branch=owner?b.branch:u.branch
@@ -146,16 +141,8 @@ async function api(req,res){
   check(await matches(u,str('current')),'Incorrect password')
   const number=phone()
   check(!await users.findOne({space,active:true,phone:number}),'This number is already registered')
-  const ticket=await sendCode(number)
-  codes.set('mobile:'+u.id,{...ticket,number,version:u.version,left:5,end:Date.now()+300000})
-  return {last:number.slice(-2)}
- }
- if(a==='confirmPhone'){
-  const key='mobile:'+u.id,item=codes.get(key)
-  check(item&&item.left-->0&&item.version===u.version&&item.end>Date.now()&&await verifyCode(item,str('code'))&&codes.get(key)===item,'Invalid or expired OTP')
-  codes.delete(key)
-  check((await users.updateOne({space,id:u.id,version:u.version},{$set:{phone:item.number},$inc:{version:1}})).matchedCount)
-  codes.delete(u.id);changed('owner',u.id)
+  check((await users.updateOne({space,id:u.id,version:u.version},{$set:{phone:number},$inc:{version:1}})).matchedCount)
+  changed('owner',u.id)
   res.clearCookie('crm',cookie)
   return {}
  }

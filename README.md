@@ -69,7 +69,7 @@ Create the static site first to obtain its real HTTPS origin. Keep it private fr
 
 ### Backend only
 
-Set these variables in the backend service's Environment screen. Deployment uses one API instance. Local OTP state, change notifications, throttling and assignment queues live in memory. Multiple replicas need shared coordination first.
+Set these variables in the backend service's Environment screen. Deployment uses one API instance. Change notifications, throttling and assignment queues live in memory. Multiple replicas need shared coordination first.
 
 | Key | Value |
 |---|---|
@@ -82,7 +82,7 @@ Set these variables in the backend service's Environment screen. Deployment uses
 | PUBLIC_ORIGIN | Exact HTTPS API origin. Omit for the Render default URL, which uses RENDER_EXTERNAL_URL automatically |
 | CROSS_SITE_COOKIE | true for unrelated sites such as separate onrender.com services. false for HTTPS sibling subdomains of the same registered domain |
 
-Generate JWT_SECRET privately with `node -e "console.log(require('node:crypto').randomBytes(48).toString('hex'))"`. Keep it stable across redeploys. Render supplies PORT. Leave TEST_DB, QA_UI, DEV_OTP and SMS_STUB unset. SMS recovery needs a separate provider account. Until then leave the provider keys unset. With Twilio Verify set TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN and TWILIO_VERIFY_SERVICE_SID on the API only and verify real delivery.
+Generate JWT_SECRET privately with `node -e "console.log(require('node:crypto').randomBytes(48).toString('hex'))"`. Keep it stable across redeploys. Render supplies PORT. Leave TEST_DB and QA_UI unset.
 
 ### Frontend only
 
@@ -133,3 +133,10 @@ npm.cmd --prefix backend run test:all
 ```
 
 Tests use isolated MongoDB instances. The split suite builds the frontend against a second API origin and exercises all three roles. The HTTPS test uses local test certificates and separate test domains. Only the Google Forms signature check fetches the original questionnaires. It submits no answers. See tests/BROWSERS.md for the separate load test and worker setup.
+
+## Password recovery
+
+All roles can change their password from their account using the current password.
+For forgotten passwords, verify the person privately. Admins use Endusers → Reset access for their own branch. Superadmins use Manage Admins → Remove / Manage → Reset access for an Admin. Enter your own current password and privately share the recovery key. The staff member enters their username and key on Forgot password, verifies the ID and chooses a new nine-character password.
+
+For the Superadmin, the trusted server operator runs `node recover-owner.mjs --atlas` from the backend directory in a private interactive terminal connected to the correct Atlas database. For a local database omit --atlas. Keys expire after 15 minutes. Issuing another key invalidates the previous one. A successful reset invalidates existing sessions.

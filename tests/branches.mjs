@@ -77,7 +77,8 @@ try{
  let count=0,previous,first
  for(const [branch,units] of Object.entries(branches)){
   const account=async(c,fields)=>(await signIn((await call(c,'add',{name:'QA '+branch,phone:String(9100000000+count++),...fields})).body)).cookie
-  const m=await account(owner,{branch}),unit=units[0],c=await account(m,{unit})
+  const m=await account(owner,{branch,password}),unit=units[0]
+  let c=await account(m,{unit})
   const managerRow=(await state(owner)).people.find(x=>x.branch===branch)
   assert.ok((await state(owner)).managedBranches.includes(branch))
   const duplicate=await call(owner,'add',{branch,name:'Second',phone:'9100011111'},400)
@@ -90,7 +91,25 @@ try{
    await call(m,'remove',{id:first.cashier},400)
    await call(first.m,'remove',{id:(await state(c)).u.id},400)
   }else first={m,branch,cashier:(await state(c)).u.id}
-  for(const a of ['assign','requirement','sale','report','photo','salesperson','add','availability','password'])await call(c,a,{},403)
+  if(branch==='Seoni'){
+   const person=(await state(m)).people.find(x=>x.unit===unit)
+   const target={id:person.id,current:password}
+   await call(first.m,'issueKey',target,400)
+   await call(c,'issueKey',target,403)
+   await call(m,'issueKey',{...target,current:'Wrong1234'},400)
+   const {key}= (await call(m,'issueKey',target)).body
+   const login=person.login
+   await call('','verifyKey',{login,key})
+   await call('','reset',{login,key,password,confirm:password})
+   assert.equal((await state(c)).u,undefined)
+   await call('','verifyKey',{login,key},400)
+   const fresh=await signIn({login,password})
+   await call(fresh.cookie,'password',{current:password,password:'Changed12'})
+   assert.equal((await state(fresh.cookie)).u,undefined)
+   c=(await signIn({login,password:'Changed12'})).cookie
+   console.log('PASS Enduser recovery, branch restriction, key replay and self-service password change')
+  }
+  for(const a of ['assign','requirement','sale','report','photo','salesperson','add','availability'])await call(c,a,{},403)
   await call(m,'photo',{},403)
   for(const unit of units){
    const fields={unit,day:today,sales:'100',gp:'15',cash:'80',upi:'20',card:'0',bank:'SBI',foot:'55',bills:'2',customers:'3'}

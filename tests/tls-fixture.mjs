@@ -5,7 +5,7 @@ import {randomBytes,scryptSync} from 'node:crypto'
 import {createServer} from 'node:https'
 import {readFileSync} from 'node:fs'
 const mongo=await MongoMemoryServer.create({binary,instance:{ip:'127.0.0.1'}})
-Object.assign(process.env,{MONGODB_URI:mongo.getUri('qa_tls'),JWT_SECRET:randomBytes(48).toString('hex'),NODE_ENV:'production',TEST_DB:'',DEV_OTP:'',SMS_STUB:'',FRONTEND_ORIGIN:'https://store.test:4450',PUBLIC_ORIGIN:'https://service.test:4451',CROSS_SITE_COOKIE:'true'})
+Object.assign(process.env,{MONGODB_URI:mongo.getUri('qa_tls'),JWT_SECRET:randomBytes(48).toString('hex'),NODE_ENV:'production',TEST_DB:'',FRONTEND_ORIGIN:'https://store.test:4450',PUBLIC_ORIGIN:'https://service.test:4451',CROSS_SITE_COOKIE:'true'})
 const {app,shutdown}=await import('../server.mjs')
 const {users}=await import('../db.mjs')
 const {enroll}=await import('../browser-login.mjs')

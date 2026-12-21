@@ -1,4 +1,4 @@
-// Dedicated loopback-only dataset. Never import production data or send SMS.
+// Dedicated loopback-only dataset. Never import production data.
 import {randomBytes,randomUUID,scrypt} from 'node:crypto'
 import {promisify} from 'node:util'
 import {mkdirSync,writeFileSync,existsSync,readFileSync} from 'node:fs'
@@ -6,7 +6,7 @@ import {resolve} from 'node:path'
 if(process.env.NODE_ENV==='production')throw Error('Local lab only')
 const dir=resolve('release/browser-lab'),file=resolve(dir,'logins.csv')
 mkdirSync(dir,{recursive:true})
-Object.assign(process.env,{MONGODB_URI:'mongodb://127.0.0.1:27017/rashi_browser_lab',PORT:'5182',TEST_DB:'',TWILIO_ACCOUNT_SID:'',SMS_URL:'',JWT_SECRET:randomBytes(48).toString('hex')})
+Object.assign(process.env,{MONGODB_URI:'mongodb://127.0.0.1:27017/rashi_browser_lab',PORT:'5182',TEST_DB:'',JWT_SECRET:randomBytes(48).toString('hex')})
 const {users,visits,db,branches}=await import('../db.mjs')
 const {enroll}=await import('../browser-login.mjs')
 const derive=promisify(scrypt)

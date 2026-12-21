@@ -3,7 +3,7 @@ import {randomBytes,randomUUID} from 'node:crypto'
 import {once} from 'node:events'
 import {writeFileSync,mkdirSync,unlinkSync} from 'node:fs'
 if(process.env.NODE_ENV==='production')throw Error('Local test only')
-Object.assign(process.env,{TEST_DB:'crm_test_'+randomUUID(),JWT_SECRET:randomBytes(48).toString('hex'),DEV_OTP:'',SMS_STUB:'',SMS_URL:'',TWILIO_ACCOUNT_SID:''})
+Object.assign(process.env,{TEST_DB:'crm_test_'+randomUUID(),JWT_SECRET:randomBytes(48).toString('hex'),TWILIO_ACCOUNT_SID:''})
 const {app,shutdown}=await import('../server.mjs')
 const inner=app.listen(0,'127.0.0.1')
 await once(inner,'listening')

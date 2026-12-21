@@ -6,7 +6,7 @@ import {fileURLToPath} from 'node:url'
 import {readFileSync} from 'node:fs'
 if(process.env.NODE_ENV==='production')throw Error('Requires temporary private preview key')
 const key=randomBytes(24).toString('hex')
-Object.assign(process.env,{TEST_DB:'crm_test_'+randomUUID(),JWT_SECRET:randomBytes(48).toString('hex'),DEV_OTP:'',SMS_STUB:'',SMS_URL:'',TWILIO_ACCOUNT_SID:''})
+Object.assign(process.env,{TEST_DB:'crm_test_'+randomUUID(),JWT_SECRET:randomBytes(48).toString('hex'),TWILIO_ACCOUNT_SID:''})
 const {app,shutdown}=await import('../server.mjs')
 const inner=app.listen(0,'127.0.0.1')
 await once(inner,'listening')

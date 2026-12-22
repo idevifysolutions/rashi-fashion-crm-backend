@@ -28,3 +28,17 @@ the API origin to `http://127.0.0.1:4000`.
    repo to enable the deployment job on pushes to `main`. Run both workflows
    manually for the first managed deployment. Confirm the API's
    `/health/ready` endpoint and sign in through the deployed frontend.
+
+## Local Docker and PowerShell
+
+For a local browser preview, use the private backend `.env` and publish port
+4001. The backend accepts the local frontend origin configured there.
+
+```powershell
+Set-Location C:\Users\datta.000\Desktop\CRM\backend
+docker build -t rashi-crm-backend .
+docker run -d --name rashi-crm-local --env-file .env -e NODE_ENV=development -e CONTAINER_NETWORK=1 -p 127.0.0.1:4001:4000 rashi-crm-backend
+```
+
+Run the frontend with `VITE_API_URL=http://localhost:4001`. The frontend
+origin in backend `.env` must match the browser address exactly.

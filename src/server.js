@@ -30,7 +30,7 @@ if (!production && process.env.QA_UI === '1') {
   app.use(express.static(fileURLToPath(new URL('../../frontend/dist/', import.meta.url))))
 }
 const host =
-  production && (process.env.CONTAINER_NETWORK === '1' || process.env.RENDER === 'true')
+  process.env.CONTAINER_NETWORK === '1' || (production && process.env.RENDER === 'true')
     ? '0.0.0.0'
     : '127.0.0.1'
 const server = app.listen(port, host, 16384, () => console.log('CRM ready http://localhost:' + port))
